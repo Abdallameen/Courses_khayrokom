@@ -50,13 +50,13 @@
 
   <div class="cal-grid-wrap">
     <div class="cal-weekdays">
+      <div>السبت</div>
       <div>الأحد</div>
       <div>الإثنين</div>
       <div>الثلاثاء</div>
       <div>الأربعاء</div>
       <div>الخميس</div>
       <div>الجمعة</div>
-      <div>السبت</div>
     </div>
     <div class="cal-days" id="calDays">
       <p class="msg" style="grid-column: 1 / -1; border: 0;">جاري تحميل التقويم…</p>
@@ -86,7 +86,7 @@ function renderMonth() {
   const firstOfMonth = new Date(Date.UTC(viewYear, viewMonth, 1));
   const lastOfMonth  = new Date(Date.UTC(viewYear, viewMonth + 1, 0));
   const daysInMonth  = lastOfMonth.getUTCDate();
-  const startDow     = firstOfMonth.getUTCDay(); // 0=الأحد .. 6=السبت
+  const startDow     = (firstOfMonth.getUTCDay() + 1) % 7; // 0=السبت .. 6=الجمعة
 
   // عنوان الشهر الميلادي
   document.getElementById("calTitleGreg").textContent =
