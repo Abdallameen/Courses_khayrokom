@@ -3,73 +3,24 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>شروحات المنصة</title>
+<title>شروحات المنصة — دورات قسم التدريب بجمعية خيركم</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="styles.css">
 <style>
-  :root {
-    --bg: #f6f7f5;
-    --card: #ffffff;
-    --ink: #1c2321;
-    --muted: #5d6965;
-    --line: #dfe4e1;
-    --accent: #1f6f5c;
-    --accent-ink: #ffffff;
-    --soft: #e8f1ee;
-  }
-  @media (prefers-color-scheme: dark) {
-    :root {
-      --bg: #121715;
-      --card: #1a211e;
-      --ink: #eef2f0;
-      --muted: #9aa8a2;
-      --line: #2a3430;
-      --accent: #4fb89d;
-      --accent-ink: #0d1411;
-      --soft: #1f2b27;
-    }
-  }
-  * { box-sizing: border-box; }
-  html { scroll-behavior: smooth; }
-  body {
-    margin: 0;
-    background: var(--bg);
-    color: var(--ink);
-    font-family: "IBM Plex Sans Arabic", Tahoma, Arial, sans-serif;
-    line-height: 1.7;
-  }
-  .top {
-    position: sticky; top: 0; z-index: 10;
-    background: var(--bg);
-    border-bottom: 1px solid var(--line);
-  }
-  .top-inner {
-    max-width: 760px; margin: 0 auto; padding: 12px 16px;
-    display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;
-  }
-  .top h1 { font-size: 1.35rem; margin: 0; }
-  .back {
-    padding: 9px 16px; border-radius: 10px; text-decoration: none;
-    border: 1px solid var(--accent); color: var(--accent); background: var(--card);
-    font-weight: 600; font-size: .95rem;
-  }
-  .back:focus-visible, .play:focus-visible, .index a:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
-
-  main { max-width: 760px; margin: 0 auto; padding: 20px 16px 56px; }
-
   .index {
     list-style: none; margin: 0 0 24px; padding: 14px 16px;
-    background: var(--card); border: 1px solid var(--line); border-radius: 14px;
+    background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius);
   }
-  .index li + li { margin-top: 4px; }
-  .index a { color: var(--ink); text-decoration: none; }
+  .index li + li { margin-top: 6px; }
+  .index a { color: var(--ink); text-decoration: none; font-weight: 600; }
   .index a:hover { color: var(--accent); }
   .index b { color: var(--accent); margin-inline-start: 4px; }
 
   .video {
-    background: var(--card); border: 1px solid var(--line);
-    border-radius: 14px; overflow: hidden; margin-bottom: 22px;
-    scroll-margin-top: 80px;
+    background: var(--surface); border: 1px solid var(--line);
+    border-radius: var(--radius); overflow: hidden; margin-bottom: 22px;
+    scroll-margin-top: 110px; box-shadow: var(--shadow);
   }
   .video-head { display: flex; align-items: center; gap: 12px; padding: 14px 16px; }
   .num {
@@ -77,7 +28,7 @@
     background: var(--accent); color: var(--accent-ink);
     display: grid; place-items: center; font-weight: 700;
   }
-  .video-head h2 { font-size: 1.1rem; margin: 0; }
+  .video-head h2 { font-size: 1.08rem; margin: 0; }
 
   .player { position: relative; aspect-ratio: 16 / 9; background: #000; }
   .player iframe, .player video, .player .poster {
@@ -107,14 +58,31 @@
 </head>
 <body>
 
-<header class="top">
-  <div class="top-inner">
-    <h1>شروحات المنصة</h1>
-    <a class="back" href="index.html">← العودة للدورات</a>
+<header class="site-header">
+  <div class="header-inner">
+    <div class="brand-row">
+      <a class="brand" href="index.html">
+        <div class="brand-mark">خ</div>
+        <div class="brand-text">
+          <h1>دورات قسم التدريب بجمعية خيركم</h1>
+          <span>بوابة استعراض الدورات والتسجيل المباشر</span>
+        </div>
+      </a>
+    </div>
+    <nav class="main-nav" aria-label="التنقل الرئيسي">
+      <a class="nav-link" href="index.html">الدورات</a>
+      <a class="nav-link" href="calendar.html">التقويم الهجري والميلادي</a>
+      <a class="nav-link" href="tracks.html">المسارات التعليمية</a>
+      <a class="nav-link active" href="tutorials.html">شروحات المنصة</a>
+    </nav>
   </div>
 </header>
 
-<main>
+<main class="narrow">
+  <div class="page-intro">
+    <h2>شروحات المنصة</h2>
+    <p>فيديوهات قصيرة تشرح خطوات التسجيل في المنصة، الاشتراك في الدورات، والحصول على الشهادة.</p>
+  </div>
   <ol class="index" id="index"></ol>
   <div id="videos"></div>
 </main>

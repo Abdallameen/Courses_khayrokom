@@ -1,0 +1,226 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>التقويم الهجري والميلادي — دورات قسم التدريب بجمعية خيركم</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+
+<header class="site-header">
+  <div class="header-inner">
+    <div class="brand-row">
+      <a class="brand" href="index.html">
+        <div class="brand-mark">خ</div>
+        <div class="brand-text">
+          <h1>دورات قسم التدريب بجمعية خيركم</h1>
+          <span>بوابة استعراض الدورات والتسجيل المباشر</span>
+        </div>
+      </a>
+    </div>
+    <nav class="main-nav" aria-label="التنقل الرئيسي">
+      <a class="nav-link" href="index.html">الدورات</a>
+      <a class="nav-link active" href="calendar.html">التقويم الهجري والميلادي</a>
+      <a class="nav-link" href="tracks.html">المسارات التعليمية</a>
+      <a class="nav-link" href="tutorials.html">شروحات المنصة</a>
+    </nav>
+  </div>
+</header>
+
+<main>
+  <div class="page-intro">
+    <h2>التقويم الهجري والميلادي للدورات</h2>
+    <p>اضغط على أي يوم لمعرفة جميع الدورات والدروس المقامة فيه (بما في ذلك أيام السلاسل الممتدة).</p>
+  </div>
+
+  <div class="cal-controls">
+    <div class="cal-nav-btns">
+      <button class="btn" id="prevMonth" type="button">الشهر السابق</button>
+      <button class="btn" id="todayBtn" type="button">اليوم</button>
+      <button class="btn" id="nextMonth" type="button">الشهر التالي</button>
+    </div>
+    <div class="cal-title-group">
+      <p class="cal-title-greg" id="calTitleGreg">—</p>
+      <p class="cal-title-hijri" id="calTitleHijri">—</p>
+    </div>
+  </div>
+
+  <div class="cal-grid-wrap">
+    <div class="cal-weekdays">
+      <div>الأحد</div>
+      <div>الإثنين</div>
+      <div>الثلاثاء</div>
+      <div>الأربعاء</div>
+      <div>الخميس</div>
+      <div>الجمعة</div>
+      <div>السبت</div>
+    </div>
+    <div class="cal-days" id="calDays">
+      <p class="msg" style="grid-column: 1 / -1; border: 0;">جاري تحميل التقويم…</p>
+    </div>
+  </div>
+
+  <section class="day-panel" id="dayPanel" aria-live="polite">
+    <div class="day-panel-head">
+      <h3 id="dayPanelTitle">تفاصيل اليوم</h3>
+      <span class="hijri-text" id="dayPanelHijri"></span>
+    </div>
+    <div class="day-event-list" id="dayPanelBody">
+      <p style="margin:0; color:var(--muted);">اختر يومًا من التقويم لعرض الدورات المقامة فيه.</p>
+    </div>
+  </section>
+</main>
+
+<script src="app.js"></script>
+<script>
+const eventsByDate = new Map();
+let todayISO = getTodayISO();
+let viewYear = Number(todayISO.slice(0, 4));
+let viewMonth = Number(todayISO.slice(5, 7)) - 1; // 0..11
+let selectedISO = todayISO;
+
+function renderMonth() {
+  const firstOfMonth = new Date(Date.UTC(viewYear, viewMonth, 1));
+  const lastOfMonth  = new Date(Date.UTC(viewYear, viewMonth + 1, 0));
+  const daysInMonth  = lastOfMonth.getUTCDate();
+  const startDow     = firstOfMonth.getUTCDay(); // 0=الأحد .. 6=السبت
+
+  // عنوان الشهر الميلادي
+  document.getElementById("calTitleGreg").textContent =
+    firstOfMonth.toLocaleDateString("ar-EG", { month: "long", year: "numeric", timeZone: "UTC" });
+
+  // عنوان الشهر الهجري (بداية ونهاية الشهر)
+  const hStart = fmtHijriParts(fromUTC(firstOfMonth.getTime()));
+  const hEnd   = fmtHijriParts(fromUTC(lastOfMonth.getTime()));
+  if (hStart.month && hEnd.month) {
+    document.getElementById("calTitleHijri").textContent =
+      hStart.month === hEnd.month
+        ? `${hStart.month} ${hStart.year} هـ`
+        : `${hStart.month} – ${hEnd.month} ${hEnd.year} هـ`;
+  } else {
+    document.getElementById("calTitleHijri").textContent = "";
+  }
+
+  let html = "";
+  for (let i = 0; i < startDow; i++) {
+    html += `<div class="cal-cell empty" aria-hidden="true"></div>`;
+  }
+
+  for (let d = 1; d <= daysInMonth; d++) {
+    const iso = `${viewYear}-${String(viewMonth + 1).padStart(2, "0")}-${String(d).padStart(2, "0")}`;
+    const h = fmtHijriParts(iso);
+    const evs = eventsByDate.get(iso) || [];
+    const classes = ["cal-cell"];
+    if (iso === todayISO) classes.push("today");
+    if (iso === selectedISO) classes.push("selected");
+
+    const maxPills = 3;
+    const pillsHtml = evs.slice(0, maxPills).map(ev => {
+      const cls = ev.course.trackObj ? ev.course.trackObj.badgeClass : "";
+      const text = ev.label ? `${ev.course.title} (${ev.label})` : ev.course.title;
+      return `<span class="cal-pill ${cls}" title="${esc(text)}">${esc(text)}</span>`;
+    }).join("");
+    const moreHtml = evs.length > maxPills
+      ? `<span class="cal-more">+${evs.length - maxPills} دورات أخرى</span>`
+      : "";
+
+    html += `
+      <button class="${classes.join(" ")}" type="button" data-iso="${iso}" aria-label="${esc(fmtGreg(iso, true))}">
+        <div class="cal-date-nums">
+          <span class="cal-gnum">${d}</span>
+          <span class="cal-hnum">${esc(h.day)}</span>
+        </div>
+        <div class="cal-events">${pillsHtml}${moreHtml}</div>
+      </button>`;
+  }
+
+  const grid = document.getElementById("calDays");
+  grid.innerHTML = html;
+  grid.querySelectorAll("button.cal-cell").forEach(btn => {
+    btn.addEventListener("click", () => {
+      selectedISO = btn.dataset.iso;
+      grid.querySelectorAll(".cal-cell.selected").forEach(el => el.classList.remove("selected"));
+      btn.classList.add("selected");
+      renderDayPanel(selectedISO);
+    });
+  });
+
+  renderDayPanel(selectedISO);
+}
+
+function renderDayPanel(iso) {
+  const dt = new Date(toUTC(iso));
+  const weekdayName = dt.toLocaleDateString("ar-EG", { weekday: "long", timeZone: "UTC" });
+  document.getElementById("dayPanelTitle").textContent = `${weekdayName} — ${fmtGreg(iso, true)}`;
+  document.getElementById("dayPanelHijri").textContent = `🌙 ${fmtHijriFull(iso)}`;
+
+  const evs = eventsByDate.get(iso) || [];
+  const body = document.getElementById("dayPanelBody");
+  if (!evs.length) {
+    body.innerHTML = `<p style="margin:0; color:var(--muted);">لا توجد دورات مجدولة في هذا اليوم.</p>`;
+    return;
+  }
+
+  body.innerHTML = evs.map(ev => {
+    const c = ev.course;
+    const linksHtml = c.links.map((l, idx) =>
+      `<a class="btn ${idx === 0 ? "primary" : ""}" href="${esc(l.url)}" target="_blank" rel="noopener">${esc(l.text)}</a>`
+    ).join("");
+    const meta = [];
+    if (c.time) meta.push(`⏰ ${c.time}`);
+    if (c.trainer) meta.push(`👤 ${c.trainer}`);
+    if (c.hours) meta.push(`⏱️ ${c.hours}`);
+
+    return `
+      <div class="day-event-item">
+        <div class="badges">
+          ${ev.label ? `<span class="badge">${esc(ev.label)}${ev.totalSessions > 2 ? ` من ${ev.totalSessions}` : ""}</span>` : `<span class="badge">دورة يوم واحد</span>`}
+          ${c.trackObj ? `<span class="badge ${c.trackObj.badgeClass}">${esc(c.trackObj.name.replace("مسار ", ""))}</span>` : ""}
+        </div>
+        <h4>${esc(c.title)}</h4>
+        ${meta.length ? `<div class="course-meta" style="margin-bottom:10px;"><div class="meta-row">${meta.map(m => `<span>${esc(m)}</span>`).join("")}</div></div>` : ""}
+        ${linksHtml ? `<div class="links">${linksHtml}</div>` : ""}
+      </div>`;
+  }).join("");
+}
+
+document.getElementById("prevMonth").addEventListener("click", () => {
+  viewMonth--;
+  if (viewMonth < 0) { viewMonth = 11; viewYear--; }
+  renderMonth();
+});
+document.getElementById("nextMonth").addEventListener("click", () => {
+  viewMonth++;
+  if (viewMonth > 11) { viewMonth = 0; viewYear++; }
+  renderMonth();
+});
+document.getElementById("todayBtn").addEventListener("click", () => {
+  viewYear = Number(todayISO.slice(0, 4));
+  viewMonth = Number(todayISO.slice(5, 7)) - 1;
+  selectedISO = todayISO;
+  renderMonth();
+});
+
+(async function init() {
+  try {
+    const { list, today } = await fetchCourses();
+    todayISO = today;
+    list.forEach(c => {
+      const sessions = expandCourseSessions(c);
+      sessions.forEach(s => {
+        if (!eventsByDate.has(s.date)) eventsByDate.set(s.date, []);
+        eventsByDate.get(s.date).push(s);
+      });
+    });
+    renderMonth();
+  } catch (err) {
+    document.getElementById("calDays").innerHTML =
+      '<p class="msg" style="grid-column: 1 / -1; border: 0;">تعذّر تحميل بيانات التقويم.</p>';
+  }
+})();
+</script>
+</body>
+</html>

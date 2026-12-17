@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>المسارات التعليمية — دورات قسم التدريب بجمعية خيركم</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+
+<header class="site-header">
+  <div class="header-inner">
+    <div class="brand-row">
+      <a class="brand" href="index.html">
+        <div class="brand-mark">خ</div>
+        <div class="brand-text">
+          <h1>دورات قسم التدريب بجمعية خيركم</h1>
+          <span>بوابة استعراض الدورات والتسجيل المباشر</span>
+        </div>
+      </a>
+    </div>
+    <nav class="main-nav" aria-label="التنقل الرئيسي">
+      <a class="nav-link" href="index.html">الدورات</a>
+      <a class="nav-link" href="calendar.html">التقويم الهجري والميلادي</a>
+      <a class="nav-link active" href="tracks.html">المسارات التعليمية</a>
+      <a class="nav-link" href="tutorials.html">شروحات المنصة</a>
+    </nav>
+  </div>
+</header>
+
+<main class="narrow">
+  <div class="page-intro">
+    <h2>المسارات التعليمية</h2>
+    <p>دورات مترابطة مرتبة في مسارات واضحة، تتحدث تلقائيًا من جدول الدورات وتبيّن المتاح منها وما هو قريبًا.</p>
+  </div>
+
+  <div id="tracksContainer">
+    <p class="msg">جاري تحميل المسارات…</p>
+  </div>
+</main>
+
+<script src="app.js"></script>
+<script>
+function renderStepItem(num, title, matchedCourse, todayYear) {
+  if (!matchedCourse) {
+    return `
+      <div class="track-step soon-step">
+        <div class="step-num">${num}</div>
+        <div class="step-content">
+          <div class="step-top">
+            <h4 class="step-title">${esc(title)}</h4>
+            <span class="badge soon">قريبًا</span>
+          </div>
+          <p style="margin:4px 0 0; font-size:.86rem; color:var(--muted);">سيتم الإعلان عن موعدها ورابط التسجيل فور إضافتها للجدول.</p>
+        </div>
+      </div>`;
+  }
+
+  const st = statusInfo(matchedCourse);
+  const linksHtml = matchedCourse.links.map((l, idx) =>
+    `<a class="btn ${idx === 0 ? "primary" : ""}" href="${esc(l.url)}" target="_blank" rel="noopener">${esc(l.text)}</a>`
+  ).join("");
+
+  const meta = [`📅 ${dateRangeGreg(matchedCourse, todayYear)}`];
+  const hijri = dateRangeHijri(matchedCourse);
+  if (hijri) meta.push(`🌙 ${hijri}`);
+  if (matchedCourse.time) meta.push(`⏰ ${matchedCourse.time}`);
+  if (matchedCourse.trainer) meta.push(`👤 ${matchedCourse.trainer}`);
+
+  return `
+    <div class="track-step">
+      <div class="step-num">${num}</div>
+      <div class="step-content">
+        <div class="step-top">
+          <h4 class="step-title">${esc(matchedCourse.title || title)}</h4>
+          <span class="badge ${st.cls}">${esc(st.text)}</span>
+        </div>
+        <div class="course-meta" style="margin:6px 0 10px;">
+          <div class="meta-row">${meta.map(m => `<span>${esc(m)}</span>`).join("")}</div>
+        </div>
+        ${linksHtml ? `<div class="links">${linksHtml}</div>` : ""}
+      </div>
+    </div>`;
+}
+
+(async function init() {
+  const container = document.getElementById("tracksContainer");
+  try {
+    const { list, todayYear } = await fetchCourses();
+
+    const sectionsHtml = TRACKS.map(track => {
+      let itemsHtml = "";
+      let countLabel = "";
+
+      if (track.ordered && track.steps) {
+        // مسار متدرج مثل مسار التجويد (تحفة ← جزرية ← شاطبية ← درة ← طيبة النشر)
+        itemsHtml = track.steps.map((step, idx) => {
+          // نبحث عن أحدث نسخة من الدورة في الشيت (الأقرب أو القادمة أولاً)
+          const matches = list.filter(c => step.match.some(k => (c.title || "").includes(k)));
+          const chosen = matches.find(c => c.endIn >= 0) || matches[matches.length - 1] || null;
+          return renderStepItem(idx + 1, step.title, chosen, todayYear);
+        }).join("");
+        countLabel = `${track.steps.length} مستويات`;
+      } else {
+        const trackCourses = list
+          .filter(c => c.trackObj && c.trackObj.id === track.id)
+          .sort((a, b) => a.startIn - b.startIn);
+
+        if (!trackCourses.length) {
+          itemsHtml = `<p style="margin:0; color:var(--muted); font-size:.9rem;">لا توجد دورات مضافة في هذا المسار حاليًا — قريبًا.</p>`;
+        } else {
+          itemsHtml = trackCourses.map((c, idx) => renderStepItem(idx + 1, c.title, c, todayYear)).join("");
+        }
+        countLabel = `${trackCourses.length} دورات`;
+      }
+
+      return `
+        <section class="track-section" id="track-${track.id}">
+          <div class="track-head">
+            <div>
+              <h3>${esc(track.name)}</h3>
+              <p>${esc(track.desc)}</p>
+            </div>
+            <span class="badge ${track.badgeClass}">${esc(countLabel)}</span>
+          </div>
+          <div class="track-steps">${itemsHtml}</div>
+        </section>`;
+    }).join("");
+
+    container.innerHTML = sectionsHtml;
+  } catch (err) {
+    container.innerHTML = '<p class="msg">تعذّر تحميل المسارات حاليًا.</p>';
+  }
+})();
+</script>
+</body>
+</html>
