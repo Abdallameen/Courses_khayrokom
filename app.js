@@ -18,6 +18,9 @@ function safeUrl(u) {
 }
 
 function imageUrl(u) {
+  u = (u || "").trim();
+  if (!u) return "";
+  if (/^(?!https?:)[\w./-]+\.(png|jpe?g|webp|gif)(\?.*)?$/i.test(u)) return u;
   u = safeUrl(u);
   if (!u) return "";
   const m = u.match(/drive\.google\.com\/file\/d\/([\w-]+)/) ||
