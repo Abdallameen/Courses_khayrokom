@@ -411,7 +411,7 @@ main.narrow { max-width: 780px; }
 }
 .cal-weekdays {
   display: grid;
-  grid-template-columns: repeat(7, 1fr);
+  grid-template-columns: repeat(7, minmax(0, 1fr));
   background: var(--surface-2);
   border-bottom: 1px solid var(--line);
 }
@@ -421,21 +421,31 @@ main.narrow { max-width: 780px; }
   font-size: 0.82rem;
   font-weight: 700;
   color: var(--muted);
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 .cal-days {
   display: grid;
-  grid-template-columns: repeat(7, 1fr);
+  grid-template-columns: repeat(7, minmax(0, 1fr));
 }
 .cal-cell {
-  min-height: 104px;
+  height: 114px;
+  min-width: 0;
   padding: 7px 6px;
+  border: 0;
   border-left: 1px solid var(--line);
   border-bottom: 1px solid var(--line);
   background: var(--surface);
+  color: var(--ink);
   cursor: pointer;
   display: flex;
   flex-direction: column;
+  justify-content: flex-start;
+  align-items: stretch;
   gap: 4px;
+  overflow: hidden;
   transition: background 0.12s;
   text-align: right;
 }
@@ -453,14 +463,15 @@ main.narrow { max-width: 780px; }
 }
 .cal-date-nums {
   display: flex;
-  align-items: baseline;
+  align-items: center;
   justify-content: space-between;
-  gap: 4px;
-  margin-bottom: 2px;
+  gap: 2px;
+  flex: none;
 }
 .cal-gnum {
   font-weight: 700;
   font-size: 0.9rem;
+  line-height: 1.2;
 }
 .cal-cell.today .cal-gnum {
   background: var(--accent);
@@ -473,20 +484,26 @@ main.narrow { max-width: 780px; }
   font-size: 0.82rem;
 }
 .cal-hnum {
-  font-size: 0.74rem;
+  font-size: 0.72rem;
   color: var(--gold);
   font-weight: 600;
+  line-height: 1.2;
 }
 .cal-events {
   display: flex;
   flex-direction: column;
   gap: 3px;
+  min-width: 0;
+  overflow: hidden;
+  flex: 1;
 }
 .cal-pill {
   display: block;
-  padding: 2px 6px;
-  border-radius: 6px;
-  font-size: 0.72rem;
+  width: 100%;
+  min-width: 0;
+  padding: 2px 5px;
+  border-radius: 5px;
+  font-size: 0.7rem;
   font-weight: 600;
   line-height: 1.35;
   overflow: hidden;
@@ -610,9 +627,10 @@ main.narrow { max-width: 780px; }
 
 /* ---------- استجابة الشاشات الصغيرة ---------- */
 @media (max-width: 640px) {
-  .cal-cell { min-height: 76px; padding: 5px 3px; }
-  .cal-pill { font-size: 0.65rem; padding: 1px 4px; }
-  .cal-gnum { font-size: 0.82rem; }
-  .cal-hnum { font-size: 0.66rem; }
+  .cal-cell { height: 82px; padding: 4px 3px; gap: 2px; }
+  .cal-pill { font-size: 0.62rem; padding: 1px 3px; }
+  .cal-gnum { font-size: 0.78rem; }
+  .cal-hnum { font-size: 0.64rem; }
+  .cal-weekdays div { font-size: 0.72rem; padding: 8px 2px; }
   .cards-grid { grid-template-columns: 1fr; }
 }
