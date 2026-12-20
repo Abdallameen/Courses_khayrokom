@@ -215,6 +215,33 @@ function expandCourseSessions(c) {
   }));
 }
 
+/* حساب نسبة التقدم الفعلية للدورة (للجدول التفاعلي) */
+function courseProgress(c, todayISO) {
+  if (c.endIn < 0) {
+    return { pct: 100, done: 1, total: 1, state: "done", text: "مكتملة" };
+  }
+  if (c.startIn > 0) {
+    return { pct: 0, done: 0, total: 1, state: "upcoming", text: "" };
+  }
+  // دورة جارية الآن
+  const sessions = expandCourseSessions(c);
+  if (sessions.length <= 1) {
+    return { pct: 50, done: 1, total: 1, state: "active", text: "اليوم" };
+  }
+  // لو دورة طويلة بدون أيام محددة، نحسبها بالأيام الزمنية
+  const hasRealSessions = sessions.length > 2 || (c.days && parseWeekdays(c.days).length > 0);
+  if (hasRealSessions) {
+    const done = sessions.filter(s => s.date <= todayISO).length;
+    const total = sessions.length;
+    const pct = Math.min(99, Math.max(8, Math.round((done / total) * 100)));
+    return { pct, done, total, state: "active", text: `جارية (${done} من ${total})` };
+  }
+  const totalDays = Math.max(1, dayDiff(c.from, c.to) + 1);
+  const elapsed = Math.min(totalDays, Math.max(1, dayDiff(c.from, todayISO) + 1));
+  const pct = Math.min(99, Math.max(8, Math.round((elapsed / totalDays) * 100)));
+  return { pct, done: elapsed, total: totalDays, state: "active", text: `جارية (${pct}%)` };
+}
+
 /* ---------- المسارات التعليمية ---------- */
 const TRACKS = [
   {

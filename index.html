@@ -32,14 +32,17 @@
 
 <main>
   <div class="page-intro">
-    <h2 id="viewHeading">الدورات القادمة والجارية</h2>
-    <p id="viewSub">استعرض الدورات المتاحة حاليًا والقادمة، أو انتقل للأرشيف للوصول للدورات السابقة بسهولة.</p>
+    <h2 id="viewHeading">الدورات القريبة والجارية</h2>
+    <p id="viewSub">الدورات الجارية الآن أو التي تبدأ خلال الأسبوعين القادمين.</p>
   </div>
 
   <div class="toolbar">
     <div class="tabs" role="tablist" aria-label="تصفية الدورات">
-      <button class="tab-btn active" id="tabUpcoming" role="tab" aria-selected="true" type="button">
-        القادمة والجارية <span class="count-pill" id="upcomingCount">0</span>
+      <button class="tab-btn active" id="tabNear" role="tab" aria-selected="true" type="button">
+        القريبة والجارية <span class="count-pill" id="nearCount">0</span>
+      </button>
+      <button class="tab-btn" id="tabSchedule" role="tab" aria-selected="false" type="button">
+        جدول الدورات <span class="count-pill" id="scheduleCount">0</span>
       </button>
       <button class="tab-btn" id="tabArchive" role="tab" aria-selected="false" type="button">
         الدورات السابقة <span class="count-pill" id="archiveCount">0</span>
@@ -58,29 +61,97 @@
 
 <script src="app.js"></script>
 <script>
-let currentTab = "upcoming";
-let upcomingCourses = [];
+const NEAR_DAYS = 14;
+let currentTab = "near";
+let nearCourses = [];
+let allCourses = [];
 let archiveCourses = [];
+let cachedToday = "";
 let cachedTodayYear = "";
+
+function filterList(list, q) {
+  if (!q) return list;
+  return list.filter(c =>
+    (c.title || "").toLowerCase().includes(q) ||
+    (c.trainer || "").toLowerCase().includes(q) ||
+    (c.days || "").toLowerCase().includes(q) ||
+    (c.trackObj && c.trackObj.name.toLowerCase().includes(q))
+  );
+}
+
+function renderScheduleTable(courses) {
+  const rowsHtml = courses.map(c => {
+    const p = courseProgress(c, cachedToday);
+    const rowCls = p.state === "done" ? "prog-done" : (p.state === "active" ? "prog-active" : "");
+    const rowStyle = p.state === "active" ? ` style="--prog:${p.pct}%"` : "";
+    const regLink = c.links[0];
+    const hijri = dateRangeHijri(c);
+
+    return `
+      <tr class="${rowCls}"${rowStyle}>
+        <td>
+          <span class="sched-title">${esc(c.title || "دورة تدريبية")}</span>
+          ${p.text ? `<span class="sched-prog-meta ${p.state === "done" ? "done" : ""}">${p.state === "done" ? "✓ " : "● "}${esc(p.text)}</span>` : ""}
+        </td>
+        <td>${esc(c.trainer || "—")}</td>
+        <td>${esc(c.days || "—")}</td>
+        <td>
+          <span class="sched-date-main">${esc(dateRangeGreg(c, cachedTodayYear))}</span>
+          ${hijri ? `<span class="sched-date-hijri">${esc(hijri)}</span>` : ""}
+        </td>
+        <td style="white-space:nowrap;">${esc(c.time || "—")}</td>
+        <td>
+          ${regLink
+            ? `<a class="btn primary sched-btn" href="${esc(regLink.url)}" target="_blank" rel="noopener">${esc(regLink.text)}</a>`
+            : `<span style="color:var(--muted); font-size:.82rem;">قريبًا</span>`}
+        </td>
+      </tr>`;
+  }).join("");
+
+  return `
+    <div class="schedule-legend">
+      <span class="legend-item"><span class="legend-swatch active"></span> جارية الآن (يتظلّل الصف بنسبة الأيام المنتهية)</span>
+      <span class="legend-item"><span class="legend-swatch done"></span> مكتملة</span>
+    </div>
+    <div class="schedule-wrap">
+      <table class="schedule-table">
+        <thead>
+          <tr>
+            <th>اسم الدورة</th>
+            <th>المدرب</th>
+            <th>الأيام</th>
+            <th>التاريخ</th>
+            <th>الساعة</th>
+            <th>التسجيل</th>
+          </tr>
+        </thead>
+        <tbody>${rowsHtml}</tbody>
+      </table>
+    </div>`;
+}
 
 function render() {
   const container = document.getElementById("coursesContainer");
   const q = (document.getElementById("searchInput").value || "").trim().toLowerCase();
-  const source = currentTab === "upcoming" ? upcomingCourses : archiveCourses;
 
-  const filtered = q
-    ? source.filter(c =>
-        (c.title || "").toLowerCase().includes(q) ||
-        (c.trainer || "").toLowerCase().includes(q) ||
-        (c.trackObj && c.trackObj.name.toLowerCase().includes(q))
-      )
-    : source;
+  if (currentTab === "schedule") {
+    const filtered = filterList(allCourses, q);
+    if (!filtered.length) {
+      container.innerHTML = `<p class="msg">لا توجد دورات مطابقة لـ «${esc(q)}».</p>`;
+      return;
+    }
+    container.innerHTML = renderScheduleTable(filtered);
+    return;
+  }
+
+  const source = currentTab === "near" ? nearCourses : archiveCourses;
+  const filtered = filterList(source, q);
 
   if (!filtered.length) {
     if (q) {
       container.innerHTML = `<p class="msg">لا توجد نتائج مطابقة لـ «${esc(q)}».</p>`;
-    } else if (currentTab === "upcoming") {
-      container.innerHTML = `<p class="msg">لا توجد دورات قادمة مسجلة حاليًا.${archiveCourses.length ? `<br><br><button class="btn primary" type="button" onclick="switchTab('archive')">تصفّح الدورات السابقة (${archiveCourses.length})</button>` : ""}</p>`;
+    } else if (currentTab === "near") {
+      container.innerHTML = `<p class="msg">لا توجد دورات تبدأ خلال الأسبوعين القادمين.${allCourses.length ? `<br><br><button class="btn primary" type="button" onclick="switchTab('schedule')">استعرض جدول الدورات الكامل (${allCourses.length})</button>` : ""}</p>`;
     } else {
       container.innerHTML = `<p class="msg">لا توجد دورات سابقة في الأرشيف حاليًا.</p>`;
     }
@@ -92,30 +163,52 @@ function render() {
 
 function switchTab(tab) {
   currentTab = tab;
-  const isUp = tab === "upcoming";
-  document.getElementById("tabUpcoming").classList.toggle("active", isUp);
-  document.getElementById("tabUpcoming").setAttribute("aria-selected", String(isUp));
-  document.getElementById("tabArchive").classList.toggle("active", !isUp);
-  document.getElementById("tabArchive").setAttribute("aria-selected", String(!isUp));
-  document.getElementById("viewHeading").textContent = isUp ? "الدورات القادمة والجارية" : "أرشيف الدورات السابقة";
-  document.getElementById("viewSub").textContent = isUp
-    ? "استعرض الدورات المتاحة حاليًا والقادمة، وتوجّه مباشرة للتسجيل في المنصة."
-    : "جميع الدورات التي انتهى موعدها للرجوع السريع لبياناتها وروابطها.";
+  const map = {
+    near: {
+      btn: "tabNear",
+      title: "الدورات القريبة والجارية",
+      sub: "الدورات الجارية الآن أو التي تبدأ خلال الأسبوعين القادمين."
+    },
+    schedule: {
+      btn: "tabSchedule",
+      title: "جدول الدورات التفاعلي",
+      sub: "جميع الدورات في جدول واحد، مع تظليل تلقائي يبيّن الدورات المكتملة ونسبة التقدّم في الدورات الجارية."
+    },
+    archive: {
+      btn: "tabArchive",
+      title: "أرشيف الدورات السابقة",
+      sub: "جميع الدورات التي انتهى موعدها للرجوع السريع لبروشوراتها وروابطها."
+    }
+  };
+
+  Object.entries(map).forEach(([k, info]) => {
+    const el = document.getElementById(info.btn);
+    el.classList.toggle("active", k === tab);
+    el.setAttribute("aria-selected", String(k === tab));
+  });
+
+  document.getElementById("viewHeading").textContent = map[tab].title;
+  document.getElementById("viewSub").textContent = map[tab].sub;
   render();
 }
 
-document.getElementById("tabUpcoming").addEventListener("click", () => switchTab("upcoming"));
+document.getElementById("tabNear").addEventListener("click", () => switchTab("near"));
+document.getElementById("tabSchedule").addEventListener("click", () => switchTab("schedule"));
 document.getElementById("tabArchive").addEventListener("click", () => switchTab("archive"));
 document.getElementById("searchInput").addEventListener("input", render);
 
 (async function init() {
   try {
-    const { list, todayYear } = await fetchCourses();
+    const { list, today, todayYear } = await fetchCourses();
+    cachedToday = today;
     cachedTodayYear = todayYear;
-    upcomingCourses = list.filter(c => c.endIn >= 0).sort((a, b) => a.startIn - b.startIn);
-    archiveCourses  = list.filter(c => c.endIn < 0).sort((a, b) => b.from.localeCompare(a.from));
 
-    document.getElementById("upcomingCount").textContent = upcomingCourses.length;
+    nearCourses    = list.filter(c => c.endIn >= 0 && c.startIn <= NEAR_DAYS).sort((a, b) => a.startIn - b.startIn);
+    allCourses     = [...list].sort((a, b) => a.from.localeCompare(b.from));
+    archiveCourses = list.filter(c => c.endIn < 0).sort((a, b) => b.from.localeCompare(a.from));
+
+    document.getElementById("nearCount").textContent     = nearCourses.length;
+    document.getElementById("scheduleCount").textContent = allCourses.length;
     document.getElementById("archiveCount").textContent  = archiveCourses.length;
     render();
   } catch (err) {

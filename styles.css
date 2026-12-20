@@ -625,6 +625,104 @@ main.narrow { max-width: 780px; }
   font-weight: 700;
 }
 
+/* ---------- جدول الدورات التفاعلي ---------- */
+.schedule-wrap {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  overflow-x: auto;
+  box-shadow: var(--shadow);
+}
+.schedule-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.9rem;
+  min-width: 720px;
+}
+.schedule-table thead th {
+  background: var(--surface-2);
+  color: var(--muted);
+  font-weight: 700;
+  font-size: 0.82rem;
+  text-align: right;
+  padding: 12px 14px;
+  border-bottom: 1px solid var(--line);
+  white-space: nowrap;
+}
+.schedule-table tbody tr {
+  border-bottom: 1px solid var(--line);
+  transition: filter 0.12s;
+  background: var(--surface);
+}
+.schedule-table tbody tr:last-child { border-bottom: 0; }
+.schedule-table tbody tr.prog-active {
+  background-image: linear-gradient(
+    to left,
+    color-mix(in srgb, var(--accent) 18%, transparent) var(--prog, 0%),
+    transparent var(--prog, 0%)
+  );
+}
+.schedule-table tbody tr.prog-done {
+  background-color: color-mix(in srgb, var(--accent) 11%, var(--surface));
+}
+.schedule-table td {
+  padding: 12px 14px;
+  vertical-align: middle;
+}
+.sched-title {
+  font-weight: 700;
+  color: var(--ink);
+  display: block;
+}
+.sched-prog-meta {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 4px;
+  font-size: 0.76rem;
+  font-weight: 600;
+  color: var(--accent);
+}
+.sched-prog-meta.done { color: var(--muted); }
+.sched-date-main { display: block; white-space: nowrap; }
+.sched-date-hijri {
+  display: block;
+  font-size: 0.78rem;
+  color: var(--gold);
+  white-space: nowrap;
+}
+.sched-btn {
+  padding: 6px 12px;
+  font-size: 0.82rem;
+  white-space: nowrap;
+}
+.schedule-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px 18px;
+  margin-bottom: 12px;
+  font-size: 0.82rem;
+  color: var(--muted);
+}
+.legend-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.legend-swatch {
+  width: 14px;
+  height: 14px;
+  border-radius: 4px;
+  border: 1px solid var(--line);
+  display: inline-block;
+}
+.legend-swatch.active {
+  background: linear-gradient(to left, color-mix(in srgb, var(--accent) 26%, transparent) 55%, var(--surface) 55%);
+}
+.legend-swatch.done {
+  background: color-mix(in srgb, var(--accent) 14%, var(--surface));
+}
+
 /* ---------- استجابة الشاشات الصغيرة ---------- */
 @media (max-width: 640px) {
   .cal-cell { height: 82px; padding: 4px 3px; gap: 2px; }
