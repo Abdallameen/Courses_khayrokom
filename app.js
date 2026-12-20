@@ -1,7 +1,7 @@
 /* ==========================================================================
    دورات قسم التدريب بجمعية خيركم — محرك البيانات والتقويم والمسارات
    ========================================================================== */
-const SHEET_CSV_URL = "https://docs.google.com/spreadsheets/d/e/2PACX-1vT5bF4nLyozr4IobmRMocq1rxV0mZZ2cyQpXFmZedm_-Byb50K3Y6QG0S-ZLnavj15btUjFrGC0jcZS/pub?gid=865469193&single=true&output=csv";
+const SHEET_CSV_URL = "https://docs.google.com/spreadsheets/d/e/2PACX-1vRU7QCBLs2HTHwaEW5ot7DpTg-5GrxQZiSFQwiWQ85_G3pAmMG0qicM1hLLybXDG3NXjdU9YLk8Bm-P/pub?output=csv";
 const TIMEZONE = "Asia/Riyadh";
 const DAY_MS = 86400000;
 
